@@ -1,9 +1,7 @@
-# RP6502 VSCode Scaffolding for CC65
-
-## Picomatrix for the Picocomputer 6502
+# Picomatrix for the Picocomputer 6502
 (c)2026 by WojciechGw
 
-PicoMatrix is the result of my attempt to learn
+PicoMatrix (CC65 project) is the result of my attempt to learn
 the basics of graphics programming for the Picocomputer 6502.
 I hope it makes you smile :)
 Enjoy !
