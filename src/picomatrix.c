@@ -35,8 +35,14 @@ static char msg[80] = {"                                                        
 char *filename[50] = {"                                                  "};
 static uint8_t appstate = APPSTATE_INIT;
 static uint8_t counter_clockupdate = 0;
+
 static bool ThereWasLadyInRed = false;
 static bool ThereWasAgent = false;
+
+static bool LadyInRedONLINE = false;
+static bool AgentONLINE = false;
+
+
 static char       matrix_char  [2][MATRIX_ROWS][MATRIX_COLS];
 static uint8_t    matrix_bright[2][MATRIX_ROWS][MATRIX_COLS]; /* 0=empty 1=trail 2=head */
 static MatrixDrop matrix_drops [MATRIX_DROP_COUNT];
@@ -364,15 +370,17 @@ void MatrixDropInit(uint8_t planes) {
     xdrop = (uint8_t)(rand() % MATRIX_DROP_COUNT);
     xdroptype = (uint8_t)(1 + (rand() % 2));
 
-    if(xdroptype ==  XDROPTYPE_LADYINRED) {
+    if(xdroptype == XDROPTYPE_LADYINRED) {
         r = 220u;
         g = 0u;
         b = 0u;
+        ThereWasLadyInRed = true;
     }
-    if(xdroptype ==  XDROPTYPE_AGENT) {
+    if(xdroptype == XDROPTYPE_AGENT) {
         r = 0u;
         g = 0u;
         b = 200u;
+        ThereWasAgent = true;
     }
 
     memset(matrix_char,   ' ', sizeof(matrix_char));
@@ -458,11 +466,14 @@ void MatrixUpdate() {
             
             */
 
-            if(d->xdrop == XDROPTYPE_LADYINRED) ThereWasLadyInRed = true;
-            if(d->xdrop == XDROPTYPE_AGENT) ThereWasAgent = true;
+            if(d->xdrop == XDROPTYPE_LADYINRED) LadyInRedONLINE = true;
+            if(d->xdrop == XDROPTYPE_AGENT) AgentONLINE = true;
 
             DrawChar((uint8_t)d->head, d->col, matrix_char[d->plane][(uint8_t)d->head][d->col],
                      head_color, true, COLOR_FROM_RGB8(0, 0, 0), false, plane_addr);
+        } else {
+            if(d->xdrop == XDROPTYPE_LADYINRED) LadyInRedONLINE = false;
+            if(d->xdrop == XDROPTYPE_AGENT) AgentONLINE = false;
         }
 
         /* gradient trail: fades from xdropcolor (closest to head) to black */
@@ -569,7 +580,7 @@ void MatrixIntro(){
         #define RABBIT_BOTTOM_ROW 25
 
         printText("\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D",
-                    RABBIT_BOTTOM_ROW, RABBIT_START_COL - 1 , COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+                    RABBIT_BOTTOM_ROW, RABBIT_START_COL - 1 , COLOR_FROM_RGB8(60u, 60u, 60u), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
 
         #ifdef RABBIT_BIG
         // the big green rabbit
@@ -635,19 +646,23 @@ void MatrixIntro(){
     xram0_struct_set(CANVAS_STRUCT_FG, vga_mode1_config_t, xram_font_ptr, CUSTOM_FONT1);
     xram0_struct_set(CANVAS_STRUCT_OV, vga_mode1_config_t, xram_font_ptr, CUSTOM_FONT1);
 
-    printText("\xEF SysOp : Welcome " USERNAME, 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Welcome " USERNAME,
+               0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(200);
     ClearDisplayLine(0, CANVAS_OV);
 
-    printText("\xEF SysOp : Accessing the PicoMatrix. Please wait...", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Accessing the PicoMatrix. Please wait...",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(200);
     ClearDisplayLine(0, CANVAS_OV);
 
-    printText("\xEF SysOp : Secured connection established. Please wait...", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Secured connection established. Please wait...",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(150);
     ClearDisplayLine(0, CANVAS_OV);
 
-    printText("\xEF SysOp : Loading current system state. Please wait...", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Loading current system state. Please wait...",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(150);
 
     MatrixStillRenderer(CANVAS_BG, 1024u);
@@ -658,14 +673,18 @@ void MatrixIntro(){
     ClearDisplayLine(0, CANVAS_OV);
     PAUSE(50);
 
-    printText("\xEF SysOp > The PicoMatrix : CURRENT STATE LOADED \xEF\xEF\xEF ", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, true, 0xE100);
+    printText("\xEF SysOp > The PicoMatrix : CURRENT STATE LOADED \xEF\xEF\xEF ",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, false, CANVAS_OV);
     PAUSE(150);
 
-    printText("\xEF SysOp > The PicoMatrix : STAND BY  \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, true, 0xE100);
+    printText("\xEF SysOp > The PicoMatrix : STAND BY  \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, false, CANVAS_OV);
     PAUSE(150);
 
-    printText("\xEF SysOp > The PicoMatrix : LIVE VIEW \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, true, 0xE100);
-    printText("\xEF press [ESC] to disconnect ", 1, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(204u, 90u, 0), false, 1, true, 0xE100);
+    printText("\xEF SysOp > The PicoMatrix : LIVE VIEW \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, false, CANVAS_OV);
+    printText("\xEF press [ESC] to disconnect ",
+              1, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(204u, 90u, 0), false, 1, false, CANVAS_OV);
 
     MatrixDropInit(0b00000000);
 
@@ -677,7 +696,8 @@ void MatrixOutro(){
 
     ClearDisplayLine(0, CANVAS_OV);
     ClearDisplayLine(1, CANVAS_OV);
-    printText("\xEF SysOp > The PicoMatrix : DISCONNECTING \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, true, 0xE100);
+    printText("\xEF SysOp > The PicoMatrix : DISCONNECTING \xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF\xEF ",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 1, false, 0xE100);
     PAUSE(100);
 
     ClearDisplay(60, 80, CANVAS_FG);
@@ -685,10 +705,12 @@ void MatrixOutro(){
     
     ClearDisplayLine(0, CANVAS_OV);
     ClearDisplayLine(1, CANVAS_OV);
-    printText("\xEF SysOp : Connection to the PicoMatrix terminated...", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Connection to the PicoMatrix terminated...",
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(150);
     ClearDisplayLine(0, CANVAS_OV);
-    printText("\xEF SysOp : Bye bye! Have a nice day " USERNAME "...", 0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 2, true, CANVAS_OV);
+    printText("\xEF SysOp : Bye bye! Have a nice day " USERNAME "...", 
+              0, 0, COLOR_FROM_RGB8(204u, 98u, 0), true, COLOR_FROM_RGB8(0, 0, 0), false, 1, false, CANVAS_OV);
     PAUSE(150);
     ClearDisplay(2, 80, CANVAS_OV);
     // pc_fb_clear(0x00u);
@@ -768,7 +790,18 @@ void ClockUpdate(){
         msg[7] = 0;
         printText(msg, 1, 72, COLOR_FROM_RGB8(204u, clockGdown, 0), true, COLOR_FROM_RGB8(0, 12u, 0), false, 0, false, CANVAS_OV);
 
-        // clockdots = !clockdots;
+        // Lady in Red & Agent indicator
+        if(LadyInRedONLINE){
+            printText("\xEF", 0, 49, COLOR_FROM_RGB8(255u, 0, 0), true, COLOR_FROM_RGB8(204u, 90u, 0), true, 0, false, CANVAS_OV);
+        } else {
+            printText("\xEF", 0, 49, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 0, false, CANVAS_OV);
+        }
+        if(AgentONLINE){
+            printText("\xEF", 0, 50, COLOR_FROM_RGB8(0, 0, 255u), true, COLOR_FROM_RGB8(204u, 90u, 0), true, 0, false, CANVAS_OV);
+        } else {
+            printText("\xEF", 0, 50, COLOR_FROM_RGB8(204u, 98u, 0), false, COLOR_FROM_RGB8(204u, 90u, 0), true, 0, false, CANVAS_OV);
+        }
+
         counter_clockupdate = 0;
     }
 }
