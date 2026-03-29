@@ -31,8 +31,8 @@ uint32_t ticks = 0; // for PAUSE(millis)
 #define PAUSE(millis) ticks=clock(); while(clock() < (ticks + millis)){}
 
 // buffers for messages & filenames
-static char msg[80] = {"                                                                                \0"};
-char *filename[50] = {"                                                  "};
+static char msg[80];
+char filename[32];
 static uint8_t appstate = APPSTATE_INIT;
 static uint8_t counter_clockupdate = 0;
 
@@ -114,8 +114,8 @@ int FontLoadBMP(char *font, uint16_t address, uint16_t x2){
 
     // printf("Start reading [font8x8]%s.bmp file at xram address 0x%04X\n", font, address);
 
-    sprintf(*filename, "%s[font8x8]%s.bmp", FONTDIR, font);
-    fd = open(*filename, O_RDONLY);
+    sprintf(filename, "%s[font8x8]%s.bmp", FONTDIR, font);
+    fd = open(filename, O_RDONLY);
     if(fd >= 0 ){
         lseek(fd,0x003E,SEEK_SET);
         for(i = 16; i > 0; i--){
@@ -349,7 +349,7 @@ static char matrix_rand_char(void) {
 }
 
 static void matrix_init_drop(MatrixDrop *d) {
-    d->col    = (uint8_t)(4 + (rand() % (MATRIX_COLS - 4)));
+    d->col    = (uint8_t)(rand() % MATRIX_COLS);
     d->head   = -(rand() % MATRIX_ROWS);
     d->length = (uint8_t)(10 + rand() % (MATRIX_DROP_MAXLEN - 4));
     d->speed  = (uint8_t)(1 + rand() % (MATRIX_DROP_MAXSPEED - 2));
@@ -388,7 +388,7 @@ void MatrixDropInit(uint8_t planes) {
     for (i = 0; i < MATRIX_DROP_COUNT; i++) {
         matrix_init_drop(&matrix_drops[i]);
         matrix_drops[i].head = -(rand() % (MATRIX_ROWS * 5));
-        matrix_drops[i].xdrop = (bool)(i == xdrop);
+        matrix_drops[i].xdrop = (i == xdrop) ? xdroptype : 0;
         matrix_drops[i].xdropcolor = (uint16_t)(COLOR_FROM_RGB8(r,g,b) | COLOR_ALPHA_MASK);
     }
     if(planes & 0x00000001) ClearDisplay(MATRIX_ROWS, MATRIX_COLS, CANVAS_BG);
@@ -528,8 +528,31 @@ void MatrixStillRenderer(uint16_t canvas_address, uint16_t maxdrops2render){
     uint16_t i;
     uint16_t address;
     address = ((rand() % 2) != 0 ? canvas_address : 0x7080);
-    for(i = 0; i < (10 + (rand() % 200u)); i++) MatrixStillDrop(rand() % 4, rand() % 79, 6 + (rand() % 34), canvas_address);
-    for(i = 0; i < (10 + (rand() % maxdrops2render)); i++) MatrixStillDrop(rand() % 40, rand() % 79, 6 + (rand() % 34), canvas_address);
+    for(i = 0; i < (10 + (rand() % 200u)); i++) MatrixStillDrop(rand() % 4, rand() % MATRIX_COLS, 6 + (rand() % 34), canvas_address);
+    for(i = 0; i < (10 + (rand() % maxdrops2render)); i++) MatrixStillDrop(rand() % 40, rand() % MATRIX_COLS, 6 + (rand() % 34), canvas_address);
+}
+
+#define RABBIT_START_COL  1
+#define RABBIT_BOTTOM_ROW 25
+
+static const uint8_t rabbit_s1[] = {0x0,0x1,0x2,0x3,0x4};
+static const uint8_t rabbit_s2[] = {0x5,0x6,0x7,0x8,0x9};
+static const uint8_t rabbit_s3[] = {0xA,0xB,0xC,0xD,0xE};
+static const uint8_t rabbit_s4[] = {0x4,0x0,0x1,0x2,0x3};
+
+static void DrawRabbitStep(uint8_t col, uint8_t spaces,
+                           const uint8_t *lo, uint8_t len, uint16_t color)
+{
+    static char line[8];
+    uint8_t sr, i;
+    for (sr = 0; sr < 4; sr++) {
+        for (i = 0; i < spaces; i++) line[i] = ' ';
+        for (i = 0; i < len; i++)
+            line[spaces + i] = (char)(((0xC + sr) << 4) | lo[i]);
+        line[spaces + len] = '\0';
+        printText(line, RABBIT_BOTTOM_ROW - 4 + sr, col,
+                  color, true, COLOR_FROM_RGB8(0,0,0), false, 0, false, CANVAS_BG);
+    }
 }
 
 void MatrixIntro(){
@@ -572,61 +595,32 @@ void MatrixIntro(){
 
     ClearDisplayLine(line, CANVAS_BG);
     
-    //#define RABBIT_BIG
-    
+    // rabbit animation
     {
         uint8_t rabbitjump = 0;
-        #define RABBIT_START_COL 1
-        #define RABBIT_BOTTOM_ROW 25
-
         printText("\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D",
                     RABBIT_BOTTOM_ROW, RABBIT_START_COL - 1 , COLOR_FROM_RGB8(60u, 60u, 60u), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
 
-        #ifdef RABBIT_BIG
-        // the big green rabbit
-        printText("  \x87\x88\x89\x8A "         , 10, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("  \x97\x98\x99\x9A "         , 11, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("  \xA7\xA8\xA9\xAA\xAB"      , 12, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("  \xB7\xB8\xB9\xBA\xBB"      , 13, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\x80\x81\x82\x83\x84\x85\x86", 14, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\x90\x91\x92\x93\x94\x95\x96", 15, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\xA0\xA1\xA2\xA3\xA4\xA5\xA6", 16, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\xB0\xB1\xB2\xB3\xB4\xB5\xB6", 17, 36, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        #else
-        
         // the small green rabbit
         // step 1
-        printText("\xC0\xC1\xC2\xC3\xC4", RABBIT_BOTTOM_ROW - 4, RABBIT_START_COL, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\xD0\xD1\xD2\xD3\xD4", RABBIT_BOTTOM_ROW - 3, RABBIT_START_COL, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\xE0\xE1\xE2\xE3\xE4", RABBIT_BOTTOM_ROW - 2, RABBIT_START_COL, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-        printText("\xF0\xF1\xF2\xF3\xF4", RABBIT_BOTTOM_ROW - 1, RABBIT_START_COL, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+        DrawRabbitStep(RABBIT_START_COL, 0, rabbit_s1, 5, COLOR_FROM_RGB8(r, g, b));
         PAUSE(80);
 
         for(rabbitjump = 0; rabbitjump < ((GFX_CANVAS_COLUMNS / 2) - 6); rabbitjump += 2){
 
             // step 2
-            printText(" \xC5\xC6\xC7\xC8\xC9", RABBIT_BOTTOM_ROW - 4, RABBIT_START_COL + rabbitjump, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xD5\xD6\xD7\xD8\xD9", RABBIT_BOTTOM_ROW - 3, RABBIT_START_COL + rabbitjump, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xE5\xE6\xE7\xE8\xE9", RABBIT_BOTTOM_ROW - 2, RABBIT_START_COL + rabbitjump, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xF5\xF6\xF7\xF8\xF9", RABBIT_BOTTOM_ROW - 1, RABBIT_START_COL + rabbitjump, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+            DrawRabbitStep(RABBIT_START_COL + rabbitjump, 1, rabbit_s2, 5, COLOR_FROM_RGB8(r, g, b));
             PAUSE(10);
 
             // step 3
-            printText(" \xCA\xCB\xCC\xCD\xCE", RABBIT_BOTTOM_ROW - 4, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xDA\xDB\xDC\xDD\xDE", RABBIT_BOTTOM_ROW - 3, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xEA\xEB\xEC\xED\xEE", RABBIT_BOTTOM_ROW - 2, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText(" \xFA\xFB\xFC\xFD\xFE", RABBIT_BOTTOM_ROW - 1, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+            DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 1, rabbit_s3, 5, COLOR_FROM_RGB8(r, g, b));
             PAUSE(12);
 
-            // step 4
-            printText("  \xC4\xC0\xC1\xC2\xC3", RABBIT_BOTTOM_ROW - 4, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText("  \xD4\xD0\xD1\xD2\xD3", RABBIT_BOTTOM_ROW - 3, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText("  \xE4\xE0\xE1\xE2\xE3", RABBIT_BOTTOM_ROW - 2, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
-            printText("  \xF4\xF0\xF1\xF2\xF3", RABBIT_BOTTOM_ROW - 1, RABBIT_START_COL + rabbitjump + 1, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+            // step 4 (2 spaces - erase previous 2 columns)
+            DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 2, rabbit_s4, 5, COLOR_FROM_RGB8(r, g, b));
             PAUSE(20 + (rand() % 50));
         }
     }
-    #endif
     PAUSE(200);
 
     printText("The Agent is out there somewhere... Watch out.", 27, 17, COLOR_FROM_RGB8(0, 0, 220u), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
