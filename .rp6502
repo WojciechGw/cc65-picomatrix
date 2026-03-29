@@ -1,0 +1,4 @@
+[RP6502]
+device = COM4
+term = False
+
