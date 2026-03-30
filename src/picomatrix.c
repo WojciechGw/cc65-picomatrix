@@ -532,6 +532,8 @@ void MatrixStillRenderer(uint16_t canvas_address, uint16_t maxdrops2render){
     for(i = 0; i < (10 + (rand() % maxdrops2render)); i++) MatrixStillDrop(rand() % 40, rand() % MATRIX_COLS, 6 + (rand() % 34), canvas_address);
 }
 
+#ifdef CODEOFF
+
 #define RABBIT_START_COL  1
 #define RABBIT_BOTTOM_ROW 25
 
@@ -554,6 +556,7 @@ static void DrawRabbitStep(uint8_t col, uint8_t spaces,
                   color, true, COLOR_FROM_RGB8(0,0,0), false, 0, false, CANVAS_BG);
     }
 }
+#endif
 
 void MatrixIntro(){
 
@@ -591,10 +594,11 @@ void MatrixIntro(){
     ClearDisplayLine(line, CANVAS_BG);
     PAUSE(120);
     printText(" Knock, knock, " USERNAME ".", line, 0, COLOR_FROM_RGB8(r, g, b), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
-    PAUSE(300);
+    PAUSE(200);
 
     ClearDisplayLine(line, CANVAS_BG);
     
+    #ifdef CODEOFF
     // rabbit animation
     {
         uint8_t rabbitjump = 0;
@@ -630,6 +634,7 @@ void MatrixIntro(){
     printText("Keep an eye out for the Lady in Red...", 27, 21, COLOR_FROM_RGB8(220u, 0, 0), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
     PAUSE(180);
     ClearDisplayLine(27, CANVAS_BG);
+    #endif
 
     ClearDisplay(60, 80, CANVAS_BG);
 
