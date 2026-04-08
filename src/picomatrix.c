@@ -871,7 +871,8 @@ void main(){
 
                         printf( NEWLINE
                                 ANSI_GREEN "The PicoMatrix releases you " USERNAME " ;)" ANSI_RESET NEWLINE NEWLINE
-                                "Bye bye!" NEWLINE NEWLINE);
+                                );
+                        PAUSE(300);
                         return;
                     }
                 #ifdef CODEOFF
