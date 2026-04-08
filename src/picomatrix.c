@@ -532,8 +532,6 @@ void MatrixStillRenderer(uint16_t canvas_address, uint16_t maxdrops2render){
     for(i = 0; i < (10 + (rand() % maxdrops2render)); i++) MatrixStillDrop(rand() % 40, rand() % MATRIX_COLS, 6 + (rand() % 34), canvas_address);
 }
 
-#ifdef CODEOFF
-
 #define RABBIT_START_COL  1
 #define RABBIT_BOTTOM_ROW 25
 
@@ -543,7 +541,7 @@ static const uint8_t rabbit_s3[] = {0xA,0xB,0xC,0xD,0xE};
 static const uint8_t rabbit_s4[] = {0x4,0x0,0x1,0x2,0x3};
 
 static void DrawRabbitStep(uint8_t col, uint8_t spaces,
-                           const uint8_t *lo, uint8_t len, uint16_t color)
+                        const uint8_t *lo, uint8_t len, uint16_t color)
 {
     static char line[8];
     uint8_t sr, i;
@@ -553,10 +551,9 @@ static void DrawRabbitStep(uint8_t col, uint8_t spaces,
             line[spaces + i] = (char)(((0xC + sr) << 4) | lo[i]);
         line[spaces + len] = '\0';
         printText(line, RABBIT_BOTTOM_ROW - 4 + sr, col,
-                  color, true, COLOR_FROM_RGB8(0,0,0), false, 0, false, CANVAS_BG);
+                color, true, COLOR_FROM_RGB8(0,0,0), false, 0, false, CANVAS_BG);
     }
 }
-#endif
 
 void MatrixIntro(){
 
@@ -598,43 +595,43 @@ void MatrixIntro(){
 
     ClearDisplayLine(line, CANVAS_BG);
     
-    #ifdef CODEOFF
     // rabbit animation
-    {
-        uint8_t rabbitjump = 0;
-        printText("\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D",
-                    RABBIT_BOTTOM_ROW, RABBIT_START_COL - 1 , COLOR_FROM_RGB8(60u, 60u, 60u), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
+    if((rand() + 10) == 2){
+        {
+            uint8_t rabbitjump = 0;
+            printText("\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D\x0D",
+                        RABBIT_BOTTOM_ROW, RABBIT_START_COL - 1 , COLOR_FROM_RGB8(60u, 60u, 60u), true, COLOR_FROM_RGB8(0, 0, 0), false, 0, false, CANVAS_BG);
 
-        // the small green rabbit
-        // step 1
-        DrawRabbitStep(RABBIT_START_COL, 0, rabbit_s1, 5, COLOR_FROM_RGB8(r, g, b));
-        PAUSE(80);
+            // the small green rabbit
+            // step 1
+            DrawRabbitStep(RABBIT_START_COL, 0, rabbit_s1, 5, COLOR_FROM_RGB8(r, g, b));
+            PAUSE(80);
 
-        for(rabbitjump = 0; rabbitjump < ((GFX_CANVAS_COLUMNS / 2) - 6); rabbitjump += 2){
+            for(rabbitjump = 0; rabbitjump < ((GFX_CANVAS_COLUMNS / 2) - 6); rabbitjump += 2){
 
-            // step 2
-            DrawRabbitStep(RABBIT_START_COL + rabbitjump, 1, rabbit_s2, 5, COLOR_FROM_RGB8(r, g, b));
-            PAUSE(10);
+                // step 2
+                DrawRabbitStep(RABBIT_START_COL + rabbitjump, 1, rabbit_s2, 5, COLOR_FROM_RGB8(r, g, b));
+                PAUSE(10);
 
-            // step 3
-            DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 1, rabbit_s3, 5, COLOR_FROM_RGB8(r, g, b));
-            PAUSE(12);
+                // step 3
+                DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 1, rabbit_s3, 5, COLOR_FROM_RGB8(r, g, b));
+                PAUSE(12);
 
-            // step 4 (2 spaces - erase previous 2 columns)
-            DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 2, rabbit_s4, 5, COLOR_FROM_RGB8(r, g, b));
-            PAUSE(20 + (rand() % 50));
+                // step 4 (2 spaces - erase previous 2 columns)
+                DrawRabbitStep(RABBIT_START_COL + rabbitjump + 1, 2, rabbit_s4, 5, COLOR_FROM_RGB8(r, g, b));
+                PAUSE(20 + (rand() % 50));
+            }
         }
+        PAUSE(200);
+        printText("The Agent is out there somewhere... Watch out.", 27, 17, COLOR_FROM_RGB8(0, 0, 220u), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
+        PAUSE(180);
+        ClearDisplayLine(27, CANVAS_BG);
+
+        printText("Keep an eye out for the Lady in Red...", 27, 21, COLOR_FROM_RGB8(220u, 0, 0), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
+        PAUSE(180);
+        ClearDisplayLine(27, CANVAS_BG);
     }
-    PAUSE(200);
 
-    printText("The Agent is out there somewhere... Watch out.", 27, 17, COLOR_FROM_RGB8(0, 0, 220u), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
-    PAUSE(180);
-    ClearDisplayLine(27, CANVAS_BG);
-
-    printText("Keep an eye out for the Lady in Red...", 27, 21, COLOR_FROM_RGB8(220u, 0, 0), true, COLOR_FROM_RGB8(0, 0, 0), true, delay / 2, false, CANVAS_BG);
-    PAUSE(180);
-    ClearDisplayLine(27, CANVAS_BG);
-    #endif
 
     ClearDisplay(60, 80, CANVAS_BG);
 
